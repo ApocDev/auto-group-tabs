@@ -113,6 +113,28 @@ function getGroupConfigurationForTab(tab: chrome.tabs.Tab) {
     return
   }
 
+  // Leave tabs alone that sit in a group no rule manages, e.g. a group that a
+  // browser agent (Claude, Codex) uses to track the tabs it controls
+  if (tab.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE) {
+    const tabGroup = chromeState.tabGroups.items.value.find(
+      tabGroup => tabGroup.id === tab.groupId,
+    )
+    if (
+      tabGroup &&
+      !groupConfigurations.data.value.some(group =>
+        createGroupConfigurationMatcher(group)(tabGroup),
+      )
+    ) {
+      console.debug(
+        'Tab %o (%o) is in unmanaged group %o, ignore.',
+        tab.title,
+        tab.id,
+        tabGroup.title,
+      )
+      return
+    }
+  }
+
   // Iterate tab group configurations
   let groupIndex = 0
   for (const group of augmentedGroupConfigurations.value) {
